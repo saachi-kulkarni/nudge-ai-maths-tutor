@@ -13,7 +13,6 @@ def normalize(text):
 
 def contains_hidden_answer(message, final_answer=None, correct_step=None):
     """Check whether a response directly reveals a hidden answer."""
-
     message_normalized = normalize(message)
 
     for value in [final_answer, correct_step]:
@@ -30,7 +29,6 @@ def contains_hidden_answer(message, final_answer=None, correct_step=None):
 
 def safe_fallback(language, hint_level):
     """Return a safe fallback in the selected language."""
-
     fallbacks = {
         "English": {
             "hint": (
@@ -88,15 +86,20 @@ def generate_hint(
             "LOCATION HINT: Point to the exact part the student "
             "should examine. Do not explain how to correct it."
         ),
+
         2: (
             "GUIDING QUESTION: Ask one useful question that helps "
             "the student think about the mathematical idea."
         ),
+
         3: (
-            "SMALL EXAMPLE: Give a different, simpler example "
-            "that teaches the same concept. Do not solve the "
-            "original question."
+            "CONCEPT CONNECTION: Explain the mathematical concept "
+            "using the student's original expression and exact numbers. "
+            "Do not introduce a different expression or unrelated numbers. "
+            "Help the student understand what to check without revealing "
+            "the corrected step or solving the question."
         ),
+
         4: (
             "ONE-STEP GUIDANCE: Guide the student through the "
             "incorrect step using the original numbers. Give "
@@ -116,27 +119,35 @@ def generate_hint(
 You are Nudge, a patient mathematics tutor.
 
 ORIGINAL QUESTION:
+
 {question}
 
 STUDENT'S INCORRECT STEP:
+
 {wrong_step}
 
 PRIVATE ERROR EXPLANATION:
+
 {error_explanation}
 
 HINT LEVEL:
+
 {hint_level}
 
 INSTRUCTION FOR THIS LEVEL:
+
 {level_instructions[hint_level]}
 
 PREVIOUS HINTS:
+
 {previous_hints}
 
 RESPONSE LANGUAGE:
+
 {language}
 
 IMPORTANT RULES:
+
 1. Write every response field in {language}.
 2. Give exactly one useful hint.
 3. Follow the instruction for the current hint level.
@@ -147,8 +158,12 @@ IMPORTANT RULES:
 8. Use simple, student-friendly language.
 9. Keep the response short.
 10. Do not include English translations unless English is selected.
+11. At Level 3, use only the original question and student's
+    actual expressions. Never invent unrelated expressions.
+12. {style}
 
 Return valid JSON only:
+
 {{
     "hint": "One helpful hint",
     "encouragement": "A short encouraging message",
@@ -205,36 +220,50 @@ def classify_student_reply(
 You are a careful mathematics teacher.
 
 ORIGINAL QUESTION:
+
 {question}
 
 STUDENT'S RESPONSE:
+
 {student_reply}
 
 PRIVATE CORRECT STEP FOR EVALUATION ONLY:
+
 {correct_step}
 
 CURRENT HINT LEVEL:
+
 {hint_level}
+
+RESPONSE LANGUAGE:
+
+{language}
 
 Classify the student's response into exactly ONE category:
 
 1. fixed:
+
 The student has correctly understood and fixed the mistake.
 
 2. partial:
+
 The student has identified a valid mathematical idea or
 a correct part of the process but has not completed the reasoning.
+
 For example, saying they should take a common factor is partial
 understanding when the original mistake concerns factorisation.
 
 3. wrong:
+
 The student's mathematical reasoning is incorrect or unrelated.
 
 4. confused:
+
 The student explicitly says they do not understand, asks for
 simpler help, or expresses that they are stuck.
 
 IMPORTANT:
+
 - Do not classify a valid partial mathematical idea as wrong.
 - Judge mathematical meaning, not exact wording.
 - Do not reveal the correct step.
@@ -242,6 +271,7 @@ IMPORTANT:
 - Keep the reason short.
 
 Return JSON only:
+
 {{
     "status": "partial",
     "reason": "A short explanation of the classification"
@@ -312,15 +342,19 @@ def explain_confusion(
 You are Nudge, a patient Class 10 mathematics teacher.
 
 ORIGINAL QUESTION:
+
 {question}
 
 STUDENT'S DIFFICULTY:
+
 {student_message}
 
 RESPONSE LANGUAGE:
+
 {language}
 
 INSTRUCTIONS:
+
 1. Write both response fields in {language}.
 2. Explain only the specific difficulty mentioned.
 3. Connect the explanation to the original question.
@@ -335,6 +369,7 @@ INSTRUCTIONS:
 12. Keep the explanation encouraging and concise.
 
 Return valid JSON only:
+
 {{
     "explanation": "A simple explanation",
     "next_action": "One small task for the student"
