@@ -8,7 +8,8 @@ from tutor import (
     generate_hint,
     classify_student_reply,
     handle_confusion,
-    explain_confusion
+    explain_confusion,
+    assess_teach_back
 )
 from llm import ask_json
 
@@ -101,7 +102,8 @@ defaults = {
     "student_reply": "",
     "language": "English",
     "return_to_problem": False,
-    "answer_check_result": None
+    "answer_check_result": None,
+    "teach_back_result": None
 }
 
 for key, value in defaults.items():
@@ -170,6 +172,7 @@ if uploaded_file:
                 st.session_state.student_reply = ""
                 st.session_state.return_to_problem = False
                 st.session_state.answer_check_result = None
+                st.session_state.teach_back_result = None
 
                 st.success("Your solution has been transcribed!")
 
@@ -252,6 +255,7 @@ if st.session_state.steps:
                 st.session_state.student_reply = ""
                 st.session_state.return_to_problem = False
                 st.session_state.answer_check_result = None
+                st.session_state.teach_back_result = None
 
                 st.success("Your work has been checked!")
 
@@ -461,6 +465,56 @@ if st.session_state.diagnosis:
                     st.error(
                         f"Could not check your reply: {error}"
                     )
+
+
+        # ---------------- TEACH-BACK ----------------
+
+        st.divider()
+        st.subheader("🧠 Teach Back")
+        st.write(
+            "Explain the concept in your own words. "
+            "Nudge will check your understanding."
+        )
+
+        teach_back_text = st.text_area(
+            "How would you explain this concept to someone else?",
+            key="teach_back_input"
+        )
+
+        if st.button("Check My Understanding", key="teach_back_button"):
+
+            if not teach_back_text.strip():
+                st.warning("Please write your explanation first.")
+
+            else:
+                try:
+                    with st.spinner("Reviewing your explanation..."):
+                        teach_back_result = assess_teach_back(
+                            question=st.session_state.question,
+                            concept=result.get("concept_to_revisit", ""),
+                            student_explanation=teach_back_text,
+                            language=st.session_state.language
+                        )
+
+                    st.session_state.teach_back_result = teach_back_result
+
+                except Exception as error:
+                    st.error(f"Could not review your explanation: {error}")
+
+        if st.session_state.get("teach_back_result"):
+            teach_result = st.session_state.teach_back_result
+
+            st.write("**Your understanding:**")
+            st.write(teach_result["understanding_level"])
+
+            st.write("**Feedback:**")
+            st.info(teach_result["feedback"])
+
+            st.write("**Misconception summary:**")
+            st.write(teach_result["misconception_summary"])
+
+            st.write("**Next step:**")
+            st.write(teach_result["next_action"])
 
 
         # ---------------- CONFUSION HANDLING ----------------

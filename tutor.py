@@ -78,7 +78,6 @@ def generate_hint(
     language="English"
 ):
     """Generate one hint using the four-level hint ladder."""
-
     previous_hints = previous_hints or []
 
     level_instructions = {
@@ -86,12 +85,10 @@ def generate_hint(
             "LOCATION HINT: Point to the exact part the student "
             "should examine. Do not explain how to correct it."
         ),
-
         2: (
             "GUIDING QUESTION: Ask one useful question that helps "
             "the student think about the mathematical idea."
         ),
-
         3: (
             "CONCEPT CONNECTION: Explain the mathematical concept "
             "using the student's original expression and exact numbers. "
@@ -99,7 +96,6 @@ def generate_hint(
             "Help the student understand what to check without revealing "
             "the corrected step or solving the question."
         ),
-
         4: (
             "ONE-STEP GUIDANCE: Guide the student through the "
             "incorrect step using the original numbers. Give "
@@ -119,31 +115,24 @@ def generate_hint(
 You are Nudge, a patient mathematics tutor.
 
 ORIGINAL QUESTION:
-
 {question}
 
 STUDENT'S INCORRECT STEP:
-
 {wrong_step}
 
 PRIVATE ERROR EXPLANATION:
-
 {error_explanation}
 
 HINT LEVEL:
-
 {hint_level}
 
 INSTRUCTION FOR THIS LEVEL:
-
 {level_instructions[hint_level]}
 
 PREVIOUS HINTS:
-
 {previous_hints}
 
 RESPONSE LANGUAGE:
-
 {language}
 
 IMPORTANT RULES:
@@ -209,7 +198,6 @@ def classify_student_reply(
     language="English"
 ):
     """Classify the student's understanding."""
-
     if not student_reply or not student_reply.strip():
         return {
             "status": "confused",
@@ -220,50 +208,37 @@ def classify_student_reply(
 You are a careful mathematics teacher.
 
 ORIGINAL QUESTION:
-
 {question}
 
 STUDENT'S RESPONSE:
-
 {student_reply}
 
 PRIVATE CORRECT STEP FOR EVALUATION ONLY:
-
 {correct_step}
 
 CURRENT HINT LEVEL:
-
 {hint_level}
 
 RESPONSE LANGUAGE:
-
 {language}
 
 Classify the student's response into exactly ONE category:
 
 1. fixed:
-
 The student has correctly understood and fixed the mistake.
 
 2. partial:
-
 The student has identified a valid mathematical idea or
 a correct part of the process but has not completed the reasoning.
 
-For example, saying they should take a common factor is partial
-understanding when the original mistake concerns factorisation.
-
 3. wrong:
-
 The student's mathematical reasoning is incorrect or unrelated.
 
 4. confused:
-
 The student explicitly says they do not understand, asks for
 simpler help, or expresses that they are stuck.
 
 IMPORTANT:
-
 - Do not classify a valid partial mathematical idea as wrong.
 - Judge mathematical meaning, not exact wording.
 - Do not reveal the correct step.
@@ -281,7 +256,6 @@ Return JSON only:
     result = ask_json(prompt=prompt, temperature=0)
 
     allowed = {"fixed", "partial", "wrong", "confused"}
-
     status = result.get("status", "").lower().strip()
 
     if status not in allowed:
@@ -293,9 +267,114 @@ Return JSON only:
     }
 
 
+def assess_teach_back(
+    question,
+    concept,
+    student_explanation,
+    language="English"
+):
+    """Assess how well the student explains the mathematical concept."""
+
+    if not student_explanation or not student_explanation.strip():
+        raise ValueError("Please enter your explanation first.")
+
+    prompt = f"""
+You are Nudge, a patient mathematics teacher.
+
+Your task is to assess a student's understanding using
+their own explanation of a mathematical concept.
+
+ORIGINAL QUESTION:
+{question}
+
+CONCEPT THE STUDENT NEEDS TO UNDERSTAND:
+{concept}
+
+STUDENT'S OWN EXPLANATION:
+{student_explanation}
+
+RESPONSE LANGUAGE:
+{language}
+
+Assess the student's explanation.
+
+Choose exactly one understanding level:
+
+1. good:
+The student explains the main concept correctly in their own words.
+
+2. developing:
+The student understands part of the concept but misses an
+important detail or gives an incomplete explanation.
+
+3. needs_practice:
+The explanation shows a misunderstanding or does not explain
+the concept correctly.
+
+Provide:
+
+- understanding_level: good, developing, or needs_practice
+- misconception_summary: A short description of what the student
+  misunderstood. If there is no clear misconception, say so.
+- feedback: Encouraging feedback about their explanation.
+- next_action: One small task to improve their understanding.
+
+IMPORTANT RULES:
+
+1. Write every response field in {language}.
+2. Judge mathematical meaning, not exact wording.
+3. Be supportive and never shame the student.
+4. Do not reveal the hidden correct step.
+5. Do not reveal the final answer.
+6. Do not solve the original question.
+7. Do not invent mistakes that are not present in the explanation.
+8. Keep all responses short and student-friendly.
+
+Return valid JSON only:
+
+{{
+    "understanding_level": "developing",
+    "misconception_summary": "A short summary",
+    "feedback": "Encouraging feedback",
+    "next_action": "One small task"
+}}
+"""
+
+    result = ask_json(prompt=prompt, temperature=0)
+
+    allowed = {"good", "developing", "needs_practice"}
+
+    level = (
+        result.get("understanding_level", "")
+        .lower()
+        .strip()
+    )
+
+    if level not in allowed:
+        raise ValueError("Teach-Back assessment returned an invalid level.")
+
+    required = [
+        "misconception_summary",
+        "feedback",
+        "next_action"
+    ]
+
+    for field in required:
+        if not result.get(field):
+            raise ValueError(
+                f"Teach-Back response is missing: {field}"
+            )
+
+    return {
+        "understanding_level": level,
+        "misconception_summary": result["misconception_summary"],
+        "feedback": result["feedback"],
+        "next_action": result["next_action"]
+    }
+
+
 def handle_confusion(student_message):
     """Detect common expressions of confusion."""
-
     message = (student_message or "").strip().lower()
 
     confusion_phrases = [
@@ -337,20 +416,16 @@ def explain_confusion(
     language="English"
 ):
     """Explain the specific difficulty in simple language."""
-
     prompt = f"""
 You are Nudge, a patient Class 10 mathematics teacher.
 
 ORIGINAL QUESTION:
-
 {question}
 
 STUDENT'S DIFFICULTY:
-
 {student_message}
 
 RESPONSE LANGUAGE:
-
 {language}
 
 INSTRUCTIONS:
