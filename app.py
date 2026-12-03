@@ -2,7 +2,7 @@
 import streamlit as st
 from PIL import Image
 
-from transcribe import transcribe
+from transcribe import transcribe, pdf_pages_to_images
 from diagnose import solve_reference, diagnose
 from tutor import (
     generate_hint,
@@ -130,57 +130,76 @@ st.selectbox(
 )
 
 
-# ---------------- IMAGE UPLOAD ----------------
+# ---------------- IMAGE OR PDF UPLOAD ----------------
 
 st.divider()
 st.header("1. Upload your maths solution")
 
 uploaded_file = st.file_uploader(
-    "Upload a photo of your handwritten maths work",
-    type=["png", "jpg", "jpeg"],
+    "Upload a photo or PDF of your handwritten maths work",
+    type=["png", "jpg", "jpeg", "pdf"],
     key="maths_image_upload"
 )
 
+image = None
+
 if uploaded_file:
-
     try:
-        image = Image.open(uploaded_file).convert("RGB")
+        if uploaded_file.name.lower().endswith(".pdf"):
+            pages = pdf_pages_to_images(uploaded_file.getvalue())
 
-        st.image(
-            image,
-            caption="Uploaded maths solution",
-            width="stretch"
-        )
+            if not pages:
+                st.error("This PDF does not contain any readable pages.")
+            else:
+                if len(pages) > 1:
+                    st.info("Your PDF has multiple pages. Select the page containing your maths work.")
+                    selected_page = st.selectbox(
+                        "Choose a PDF page",
+                        options=list(range(1, len(pages) + 1)),
+                        key="pdf_page_selector"
+                    )
+                else:
+                    selected_page = 1
 
-        if st.button("📝 Read My Solution", key="read_solution_button"):
+                image = pages[selected_page - 1]
 
-            try:
-                with st.spinner("Reading your handwriting..."):
-                    result = transcribe(image)
+        else:
+            image = Image.open(uploaded_file).convert("RGB")
 
-                st.session_state.question = result["question"]
-                st.session_state.steps = result["steps"]
+        if image is not None:
+            st.image(
+                image,
+                caption="Uploaded maths solution",
+                width="stretch"
+            )
 
-                st.session_state.diagnosis = None
-                st.session_state.reference = None
-                st.session_state.hints = []
-                st.session_state.hint_level = 1
-                st.session_state.confused = False
-                st.session_state.latest_hint = None
-                st.session_state.simple_explanation = None
-                st.session_state.reply_status = None
-                st.session_state.student_reply = ""
-                st.session_state.return_to_problem = False
-                st.session_state.answer_check_result = None
-                st.session_state.teach_back_result = None
+            if st.button("📝 Read My Solution", key="read_solution_button"):
+                try:
+                    with st.spinner("Reading your handwriting..."):
+                        result = transcribe(image)
 
-                st.success("Your solution has been transcribed!")
+                    st.session_state.question = result["question"]
+                    st.session_state.steps = result["steps"]
+                    st.session_state.diagnosis = None
+                    st.session_state.reference = None
+                    st.session_state.hints = []
+                    st.session_state.hint_level = 1
+                    st.session_state.confused = False
+                    st.session_state.latest_hint = None
+                    st.session_state.simple_explanation = None
+                    st.session_state.reply_status = None
+                    st.session_state.student_reply = ""
+                    st.session_state.return_to_problem = False
+                    st.session_state.answer_check_result = None
+                    st.session_state.teach_back_result = None
 
-            except Exception as error:
-                st.error(f"Could not read your image: {error}")
+                    st.success("Your solution has been transcribed!")
+
+                except Exception as error:
+                    st.error(f"Could not read your solution: {error}")
 
     except Exception as error:
-        st.error(f"Could not open the image: {error}")
+        st.error(f"Could not open this file. Please check that it is a valid image or PDF: {error}")
 
 
 # ---------------- EDIT TRANSCRIPTION ----------------

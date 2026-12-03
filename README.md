@@ -128,7 +128,6 @@ Nudge follows a guided learning approach:
 
 ## Future Enhancements
 
-- PDF-based question and solution uploads.
 - Improved mathematical answer verification.
 - Text-to-speech support.
 - Additional regional language support.
@@ -146,3 +145,11 @@ GitHub: https://github.com/saachi-kulkarni
 
 *Nudge – A little guidance can make a big difference.*
 
+
+## Recent Features
+
+- PDF upload support for handwritten maths solutions.
+- Multi-page PDF support with page selection.
+- PDF-to-image conversion using PyMuPDF.
+- Teach-Back assessment to evaluate student understanding.
+- Misconception summaries and personalised next-step guidance.

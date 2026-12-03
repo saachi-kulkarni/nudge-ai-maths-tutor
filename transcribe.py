@@ -1,3 +1,4 @@
+import pymupdf
 
 from PIL import Image, ImageOps
 
@@ -5,6 +6,7 @@ from llm import ask_json
 
 
 PROMPT = """
+
 You are an expert at reading handwritten Class 10 mathematics work.
 
 Read the uploaded photograph carefully.
@@ -36,8 +38,39 @@ STRICT RULES:
 6. Use [unclear] if handwriting cannot be read.
 7. Do not invent missing steps.
 8. Write mathematical expressions in plain text.
-   Example: x^2 - 5x + 6 = 0
+
+Example: x^2 - 5x + 6 = 0
+
 """
+
+
+def pdf_pages_to_images(pdf_bytes: bytes, dpi: int = 150, max_pages: int = 10):
+    """Convert PDF pages into RGB images for the existing AI pipeline."""
+
+    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+
+    images = []
+
+    try:
+        for page in doc[:max_pages]:
+            pix = page.get_pixmap(
+                dpi=dpi,
+                colorspace=pymupdf.csRGB,
+                alpha=False
+            )
+
+            image = Image.frombytes(
+                "RGB",
+                [pix.width, pix.height],
+                pix.samples
+            )
+
+            images.append(image)
+
+    finally:
+        doc.close()
+
+    return images
 
 
 def prepare_image(image):
@@ -84,4 +117,3 @@ def transcribe(image):
             data.get("student_final_answer", "")
         )
     }
-
